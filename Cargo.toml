@@ -1,8 +1,8 @@
 [package]
 name = "flamegraph"
 version = "0.6.10"
-edition = "2021"
-rust-version = "1.78"
+edition = "2024"
+rust-version = "1.90"
 description = "A simple cargo subcommand for generating flamegraphs, using inferno under the hood"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/flamegraph-rs/flamegraph"
@@ -28,6 +28,12 @@ inferno = { version = "0.12.2", default-features = false, features = ["multithre
 opener = "0.8.1"
 shlex = "1.1.0"
 rustc-demangle = { version = "0.1", features = ["std"] }
+
+# perf script reimplementation dependencies
+linux-perf-data = "0.12.0"
+byteorder = "1.5.0"
+addr2line = "0.25.1"
+
 
 [target.'cfg(unix)'.dependencies]
 signal-hook = "0.3.10"

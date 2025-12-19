@@ -1,7 +1,8 @@
 /target
 **/*.rs.bk
 *svg
-perf*
+perf.data
+perf.data.old
 
 # IntelliJ IDE files
 .idea/

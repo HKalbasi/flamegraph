@@ -3,7 +3,7 @@ use std::{
     fs::File,
     io::{BufReader, BufWriter, Cursor, Read, Write},
     path::PathBuf,
-    process::{exit, Command, ExitStatus, Stdio},
+    process::{Command, ExitStatus, Stdio, exit},
     str::FromStr,
 };
 
@@ -22,13 +22,15 @@ use inferno::collapse::dtrace::{Folder, Options as CollapseOptions};
 #[cfg(unix)]
 use signal_hook::consts::{SIGINT, SIGTERM};
 
-use anyhow::{anyhow, bail, Context};
+use anyhow::{Context, anyhow, bail};
 use clap::{
-    builder::{PossibleValuesParser, TypedValueParser},
     Args,
+    builder::{PossibleValuesParser, TypedValueParser},
 };
 use inferno::{collapse::Collapse, flamegraph::color::Palette, flamegraph::from_reader};
 use rustc_demangle::demangle_stream;
+
+mod perf_script;
 
 pub enum Workload {
     Command(Vec<String>),
@@ -75,7 +77,11 @@ mod arch {
         let mut command = sudo_command(&perf, sudo);
 
         let args = custom_cmd.unwrap_or_else(|| {
-            let mut args = format!("record -F {freq} --call-graph dwarf,64000 -g");
+            let mut args = if false {
+                format!("record -F {freq} --call-graph dwarf,64000 -g")
+            } else {
+                format!("record -F {freq} -g")
+            };
             if let Some(z) = compress_level {
                 _ = write!(args, " -z={z}");
             }
@@ -131,6 +137,18 @@ mod arch {
         Ok(Some(perf_output))
     }
 
+    // #[cfg(false)]
+    pub fn output(
+        perf_output: Option<PathBuf>,
+        _script_no_inline: bool,
+        _sudo: Option<Option<&str>>,
+    ) -> anyhow::Result<Vec<u8>> {
+        let data = perf_output.unwrap_or_else(|| PathBuf::from("perf.data"));
+        let data = std::fs::read(data)?;
+        Ok(perf_script::perf_script(&data)?.into_bytes())
+    }
+
+    #[cfg(false)]
     pub fn output(
         perf_output: Option<PathBuf>,
         script_no_inline: bool,
@@ -527,6 +545,8 @@ pub fn generate_flamegraph_for_workload(workload: Workload, opts: Options) -> an
     signal_hook::low_level::unregister(handler);
 
     let output = arch::output(perf_output, opts.script_no_inline, sudo)?;
+
+    std::fs::write("perf.script", &output)?;
 
     let mut demangled_output = vec![];
 
